@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block title %}Split PDF file | iLovePDF Clone{% endblock %}
+
+{% block content %}
+<div class="upload-container">
+    <h1>Split PDF file</h1>
+    <p>Separate one page or a whole set for easy conversion into independent PDF files.</p>
+
+    <div id="drop-zone" class="drop-zone">
+        <div class="tool-icon"><i class="fas fa-cut"></i></div>
+        <p>Drag and drop a PDF file here</p>
+        <button class="btn-primary">Select PDF file</button>
+        <input type="file" id="file-input" accept=".pdf" style="display: none;">
+    </div>
+
+    <div id="file-list" class="file-list"></div>
+
+    <div id="actions-panel" class="actions-panel" style="text-align: left;">
+        <h3>Split Options</h3>
+        <div style="margin-bottom: 1rem;">
+            <label>
+                <input type="radio" name="split-mode" value="extract" checked> Extract pages
+            </label>
+            <label style="margin-left: 1rem;">
+                <input type="radio" name="split-mode" value="split_all"> Split all pages
+            </label>
+        </div>
+
+        <div id="range-input-container" style="margin-bottom: 1rem;">
+            <label for="ranges">Page ranges (e.g. 1,3-5):</label>
+            <input type="text" id="ranges" placeholder="1,3-5"
+                style="padding: 0.5rem; width: 100%; box-sizing: border-box; margin-top: 0.5rem;">
+        </div>
+
+        <button id="split-btn" class="btn-primary">Split PDF</button>
+    </div>
+
+    <div class="loader"></div>
+    <div id="result-container"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let uploadedFile = null;
+
+    setupDropZone('drop-zone', 'file-input', (files) => {
+        if (files.length > 1) {
+            alert('Please select only one file for splitting.');
+            return;
+        }
+        handleFile(files[0]);
+    });
+
+    function handleFile(file) {
+        if (file.type !== 'application/pdf') {
+            alert('Only PDF files are allowed');
+            return;
+        }
+        uploadedFile = file;
+
+        const fileList = document.getElementById('file-list');
+        fileList.innerHTML = '';
+        const item = document.createElement('div');
+        item.className = 'file-item';
+        item.innerHTML = `
+            <span><i class="fas fa-file-pdf" style="color: #e5322d; margin-right: 10px;"></i>${file.name}</span>
+            <span>${(file.size / 1024 / 1024).toFixed(2)} MB</span>
+        `;
+        fileList.appendChild(item);
+
+        document.getElementById('actions-panel').style.display = 'block';
+        document.getElementById('drop-zone').style.display = 'none';
+    }
+
+    const modeRadios = document.getElementsByName('split-mode');
+    for (let radio of modeRadios) {
+        radio.addEventListener('change', (e) => {
+            const rangeContainer = document.getElementById('range-input-container');
+            if (e.target.value === 'extract') {
+                rangeContainer.style.display = 'block';
+            } else {
+                rangeContainer.style.display = 'none';
+            }
+        });
+    }
+
+    document.getElementById('split-btn').addEventListener('click', async () => {
+        if (!uploadedFile) return;
+
+        const mode = document.querySelector('input[name="split-mode"]:checked').value;
+        const ranges = document.getElementById('ranges').value;
+
+        if (mode === 'extract' && !ranges) {
+            alert('Please specify page ranges.');
+            return;
+        }
+
+        showLoader();
+        document.getElementById('split-btn').disabled = true;
+
+        try {
+            // 1. Upload file
+            const uploadResult = await uploadFiles([uploadedFile]);
+            const filePath = uploadResult.files[0].path;
+
+            // 2. Request Split
+            const formData = new FormData();
+            formData.append('file_path', filePath);
+            formData.append('mode', mode);
+            if (mode === 'extract') {
+                formData.append('ranges', ranges);
+            }
+
+            const response = await fetch('/api/split', {
+                method: 'POST',
+                body: formData
+            });
+
+            if (!response.ok) throw new Error('Split failed');
+
+            const result = await response.json();
+            const ext = mode === 'split_all' ? '.zip' : '.pdf';
+            showDownloadLink(result.download_url, `split_files${ext}`);
+
+        } catch (error) {
+            console.error(error);
+            alert('An error occurred while splitting PDF.');
+        } finally {
+            hideLoader();
+            document.getElementById('split-btn').disabled = false;
+        }
+    });
+</script>
+{% endblock %}

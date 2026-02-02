@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="hero">
+    <h1>Every tool you need to work with PDFs in one place</h1>
+    <p>All are 100% FREE and easy to use! Merge, split, compress, convert, rotate, unlock and watermark PDFs with just a
+        few clicks.</p>
+</div>
+
+<div class="tools-grid">
+    <a href="/merge" class="tool-card">
+        <div class="tool-icon"><i class="fas fa-object-group"></i></div>
+        <div class="tool-title">Merge PDF</div>
+        <div class="tool-desc">Combine PDFs in the order you want with the easiest PDF merger available.</div>
+    </a>
+
+    <a href="/split" class="tool-card">
+        <div class="tool-icon"><i class="fas fa-cut"></i></div>
+        <div class="tool-title">Split PDF</div>
+        <div class="tool-desc">Separate one page or a whole set for easy conversion into independent PDF files.</div>
+    </a>
+
+    <a href="/organize" class="tool-card">
+        <div class="tool-icon"><i class="fas fa-sort"></i></div>
+        <div class="tool-title">Organize PDF</div>
+        <div class="tool-desc">Sort pages of your PDF file however you like. Delete PDF pages or add PDF pages to your
+            document at your convenience.</div>
+    </a>
+</div>
+{% endblock %}

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}iLovePDF Clone{% endblock %}</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <!-- Using a simple icon library or SVG for icons would be good, but for MVP unicode/text is fine or a CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <header>
+        <a href="/" class="logo">
+            <i class="fas fa-heart"></i> iLovePDF Clone
+        </a>
+        <nav>
+            <a href="/merge">Merge PDF</a>
+            <a href="/split">Split PDF</a>
+            <a href="/organize">Organize PDF</a>
+        </nav>
+    </header>
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer>
+        &copy; 2026 iLovePDF Clone. Built for educational purposes.
+    </footer>
+
+    <script src="/static/script.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

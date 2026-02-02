@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}Organize PDF | iLovePDF Clone{% endblock %}
+
+{% block content %}
+<div class="upload-container">
+    <h1>Organize PDF</h1>
+    <p>Sort pages of your PDF file however you like. Delete PDF pages or add PDF pages to your document at your
+        convenience.</p>
+
+    <div id="drop-zone" class="drop-zone">
+        <div class="tool-icon"><i class="fas fa-sort"></i></div>
+        <p>Drag and drop a PDF file here</p>
+        <button class="btn-primary">Select PDF file</button>
+        <input type="file" id="file-input" accept=".pdf" style="display: none;">
+    </div>
+
+    <div id="file-list" class="file-list"></div>
+
+    <div id="actions-panel" class="actions-panel" style="text-align: left;">
+        <h3>Organize Options</h3>
+        <p class="tool-desc">For MVP, enter page numbers manually.</p>
+
+        <div style="margin-bottom: 1rem;">
+            <label for="rotate-pages">Rotate Pages (e.g. 1:90, 2:180):</label>
+            <input type="text" id="rotate-pages" placeholder="1:90, 2:180"
+                style="padding: 0.5rem; width: 100%; box-sizing: border-box; margin-top: 0.5rem;">
+            <small style="color: #666;">Format: page_num:degrees. Page nums are 1-based.</small>
+        </div>
+
+        <div style="margin-bottom: 1rem;">
+            <label for="remove-pages">Remove Pages (e.g. 1,3):</label>
+            <input type="text" id="remove-pages" placeholder="1,3"
+                style="padding: 0.5rem; width: 100%; box-sizing: border-box; margin-top: 0.5rem;">
+            <small style="color: #666;">Comma separated page numbers (1-based).</small>
+        </div>
+
+        <button id="organize-btn" class="btn-primary">Organize PDF</button>
+    </div>
+
+    <div class="loader"></div>
+    <div id="result-container"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let uploadedFile = null;
+
+    setupDropZone('drop-zone', 'file-input', (files) => {
+        if (files.length > 1) {
+            alert('Please select only one file.');
+            return;
+        }
+        handleFile(files[0]);
+    });
+
+    function handleFile(file) {
+        if (file.type !== 'application/pdf') {
+            alert('Only PDF files are allowed');
+            return;
+        }
+        uploadedFile = file;
+
+        const fileList = document.getElementById('file-list');
+        fileList.innerHTML = '';
+        const item = document.createElement('div');
+        item.className = 'file-item';
+        item.innerHTML = `
+            <span><i class="fas fa-file-pdf" style="color: #e5322d; margin-right: 10px;"></i>${file.name}</span>
+            <span>${(file.size / 1024 / 1024).toFixed(2)} MB</span>
+        `;
+        fileList.appendChild(item);
+
+        document.getElementById('actions-panel').style.display = 'block';
+        document.getElementById('drop-zone').style.display = 'none';
+    }
+
+    document.getElementById('organize-btn').addEventListener('click', async () => {
+        if (!uploadedFile) return;
+
+        const rotateInput = document.getElementById('rotate-pages').value;
+        const removeInput = document.getElementById('remove-pages').value;
+
+        if (!rotateInput && !removeInput) {
+            alert('Please specify at least one action.');
+            return;
+        }
+
+        showLoader();
+        document.getElementById('organize-btn').disabled = true;
+
+        try {
+            // 1. Upload file
+            const uploadResult = await uploadFiles([uploadedFile]);
+            const filePath = uploadResult.files[0].path;
+
+            // 2. Prepare actions
+            const actions = {};
+
+            if (rotateInput) {
+                const rotateMap = {};
+                rotateInput.split(',').forEach(part => {
+                    const [page, deg] = part.split(':').map(s => s.trim());
+                    if (page && deg) {
+                        rotateMap[parseInt(page) - 1] = parseInt(deg); // 0-based
+                    }
+                });
+                actions.rotate = rotateMap;
+            }
+
+            if (removeInput) {
+                const removeList = removeInput.split(',').map(s => parseInt(s.trim()) - 1).filter(n => !isNaN(n));
+                actions.remove = removeList;
+            }
+
+            // 3. Request Organize
+            const formData = new FormData();
+            formData.append('file_path', filePath);
+            formData.append('actions', JSON.stringify(actions));
+
+            const response = await fetch('/api/organize', {
+                method: 'POST',
+                body: formData
+            });
+
+            if (!response.ok) throw new Error('Organize failed');
+
+            const result = await response.json();
+            showDownloadLink(result.download_url, 'organized.pdf');
+
+        } catch (error) {
+            console.error(error);
+            alert('An error occurred while organizing PDF.');
+        } finally {
+            hideLoader();
+            document.getElementById('organize-btn').disabled = false;
+        }
+    });
+</script>
+{% endblock %}
